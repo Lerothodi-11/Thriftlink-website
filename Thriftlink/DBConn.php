@@ -2,7 +2,7 @@
 // DBConn.php - Database Connection File
 // Include this file in all scripts that need database access
 
-$host     = "localhost";
+$host     = "db";
 $username = "root";
 $password = "";
 $database = "ClothingStore";
