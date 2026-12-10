@@ -1,4 +1,3 @@
-cat << 'EOF' > Thriftlink/DBConn.php
 <?php
 $host     = "db";
 $username = "root";
