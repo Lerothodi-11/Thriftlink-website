@@ -4,7 +4,7 @@
 
 $host     = "db";
 $username = "root";
-$password = "";
+$password = "StrongRootPassword123!";
 $database = "ClothingStore";
 
 $conn = mysqli_connect($host, $username, $password, $database);
