@@ -624,4 +624,4 @@ mysqli_close($conn);
 </script>
 
 </body>
-</html>
+</html><!-- Two-stage CI/CD test -->
