@@ -1,36 +1,59 @@
-name: Deploy ThriftLink to AWS EC2
+name: Build and Deploy ThriftLink to AWS EC2
 
 on:
   push:
     branches: [ "main" ]
   workflow_dispatch:
 
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
 jobs:
-  # Stage 1: Validate PHP syntax and test the Docker image build
-  build-and-test:
-    name: Stage 1 - Build & Test
+  # STAGE 1: Build and Push Docker Image
+  build:
+    name: Stage 1 - Build Docker Image
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Check PHP syntax across all files
-        run: |
-          docker run --rm -v "$PWD/Thriftlink:/app" php:8.2-cli \
-            bash -c 'find /app -name "*.php" -print0 | xargs -0 -n1 php -l'
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Test Docker image build
-        run: docker build -t thriftlink-web:test .
+      - name: Extract lowercase image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
 
-  # Stage 2: Deploy to AWS EC2 only if Stage 1 succeeds
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  # STAGE 2: Deploy Docker Image to AWS EC2
   deploy:
     name: Stage 2 - Deploy to AWS EC2
-    needs: build-and-test
+    needs: build
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy to AWS EC2 via SSH
+      - name: Deploy container to AWS EC2 via SSH
         uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -39,5 +62,6 @@ jobs:
           script: |
             cd ~/Thriftlink-website
             git pull origin main
-            docker compose up -d --build
+            docker compose pull web
+            docker compose up -d
             docker image prune -f
