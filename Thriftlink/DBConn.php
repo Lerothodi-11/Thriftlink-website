@@ -10,4 +10,3 @@ if (!$conn) {
     die("<p style='color:red; font-family:Arial;'><strong>Connection Failed:</strong> " . mysqli_connect_error() . "</p>");
 }
 ?>
-EOF
