@@ -6,13 +6,30 @@ on:
   workflow_dispatch:
 
 jobs:
-  deploy:
+  # Stage 1: Validate PHP syntax and test the Docker image build
+  build-and-test:
+    name: Stage 1 - Build & Test
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Check PHP syntax across all files
+        run: |
+          docker run --rm -v "$PWD/Thriftlink:/app" php:8.2-cli \
+            bash -c 'find /app -name "*.php" -print0 | xargs -0 -n1 php -l'
+
+      - name: Test Docker image build
+        run: docker build -t thriftlink-web:test .
+
+  # Stage 2: Deploy to AWS EC2 only if Stage 1 succeeds
+  deploy:
+    name: Stage 2 - Deploy to AWS EC2
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Deploy to AWS EC2 via SSH
         uses: appleboy/ssh-action@v1.2.5
         with:
